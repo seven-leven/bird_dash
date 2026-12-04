@@ -1,5 +1,5 @@
 {
-  "drawn": 19,
+  "drawn": 20,
   "total": 276,
   "collections": [
     {
@@ -26,11 +26,11 @@
       "id": "shells",
       "label": "Shells",
       "total": 30,
-      "drawn": 3,
+      "drawn": 4,
       "groups": 4,
       "named": 0,
       "firstDrawn": "2025-07-06",
-      "lastDrawn": "2026-03-09"
+      "lastDrawn": "2026-12-04"
     }
   ],
   "first": {
@@ -42,6 +42,12 @@
     "drawn": "2024-10-10"
   },
   "newest": [
+    {
+      "collection": "shells",
+      "id": "005",
+      "name": "Cowrie Shell",
+      "drawn": "2026-12-04"
+    },
     {
       "collection": "birds",
       "id": "012",
@@ -95,14 +101,6 @@
       "dhivehi": "ކާލު",
       "roman": "Kaalu",
       "drawn": "2025-10-24"
-    },
-    {
-      "collection": "birds",
-      "id": "030",
-      "name": "Watercock",
-      "dhivehi": "ވަލު ކުކުޅު / ކުލީ ކުކުޅު",
-      "roman": "Valu Kukulhu / Kulhee Kukulhu",
-      "drawn": "2025-10-15"
     }
   ]
 }
