@@ -1,5 +1,5 @@
 {
-  "drawn": 20,
+  "drawn": 21,
   "total": 276,
   "collections": [
     {
@@ -26,11 +26,11 @@
       "id": "shells",
       "label": "Shells",
       "total": 30,
-      "drawn": 4,
+      "drawn": 5,
       "groups": 4,
       "named": 0,
       "firstDrawn": "2025-07-06",
-      "lastDrawn": "2026-12-04"
+      "lastDrawn": "2026-12-05"
     }
   ],
   "first": {
@@ -42,6 +42,12 @@
     "drawn": "2024-10-10"
   },
   "newest": [
+    {
+      "collection": "shells",
+      "id": "004",
+      "name": "Conch Shell",
+      "drawn": "2026-12-05"
+    },
     {
       "collection": "shells",
       "id": "005",
@@ -93,14 +99,6 @@
       "dhivehi": "ކަނބިލި",
       "roman": "Kanbili",
       "drawn": "2025-11-09"
-    },
-    {
-      "collection": "birds",
-      "id": "177",
-      "name": "House Crow",
-      "dhivehi": "ކާލު",
-      "roman": "Kaalu",
-      "drawn": "2025-10-24"
     }
   ]
 }
