@@ -1,6 +1,6 @@
 // Keeps: aboutNumbers, build (docs/TESTING.md, "Promises").
 import { test } from 'vitest';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { assert, assertEquals, assertStringIncludes } from '@std/assert';
 import sharp from 'sharp';
 import { GENERATORS, main } from './generate.ts';
@@ -28,9 +28,12 @@ async function generated(fn: (dir: string) => Promise<void>): Promise<void> {
 
 test('every generator writes its files, at the expected sizes, into the folder given', () =>
   generated(async (dir) => {
-    const guide = await imageSize(`${dir}/design-guide.png`);
-    assertEquals([guide.width, guide.format], [1400, 'png']);
-    assert(guide.height! > 1500, 'the guide should be a tall page');
+    const parts = await readdir(`${dir}/guide`);
+    assertEquals(parts.length, 9, 'the design guide, one image per section');
+    for (const part of parts) {
+      const size = await imageSize(`${dir}/guide/${part}`);
+      assertEquals([size.width, size.format], [1400, 'png'], part);
+    }
     assertEquals((await imageSize(`${dir}/icons.png`)).width, 1000);
     assertEquals(await imageSize(`${dir}/logo.png`), { width: 1400, height: 900, format: 'png' });
     assertEquals(await imageSize(`${dir}/logo/tile-512.png`), {
@@ -78,9 +81,19 @@ test('every generated file in the repository is up to date with the code that dr
       );
     }
     // Image bytes can differ between machines (fonts, encoders), so compare what is stable.
-    const images = ['design-guide.png', 'icons.png', 'logo.png', 'drawings.webp'].map((
-      name,
-    ): [string, string] => [`${PATHS.docsAssets}/${name}`, `${dir}/${name}`]);
+    const parts = await readdir(`${dir}/guide`);
+    assertEquals(
+      (await readdir(`${PATHS.docsAssets}/guide`)).sort(),
+      parts.sort(),
+      stale('guide/'),
+    );
+    const images = [
+      ...parts.map((part) => `guide/${part}`),
+      'icons.png',
+      'logo.png',
+      'drawings.webp',
+    ]
+      .map((name): [string, string] => [`${PATHS.docsAssets}/${name}`, `${dir}/${name}`]);
     for (const [committed, fresh] of images) {
       assertEquals(await imageSize(committed), await imageSize(fresh), stale(committed));
     }

@@ -8,15 +8,16 @@ Wildlife Illustrated is an archive of illustrations in progress. Its interface s
 quiet field guide: clear, consistent and honest about what exists today and what is still to come.
 This document is both its point of view and its practical reference.
 
-![Design guide](assets/design-guide.png)
+![The design manifesto: its five principles](assets/guide/manifesto.png)
 
-The picture is drawn from the real tokens and icons by `npm run generate`. The source of truth for
-the tokens is [`src/styles/`](../src/styles/main.css): `main.css` maps them into Tailwind,
+Each section below opens with its picture, drawn from the real tokens, icons and wording by `npm run
+generate` (one image per section, in `docs/assets/guide/`). The source of truth for the tokens is
+[`src/styles/`](../src/styles/main.css): `main.css` maps them into Tailwind,
 [`tokens.css`](../src/styles/tokens.css) and [`accents.css`](../src/styles/accents.css) hold the
 parts the docs site shares, and `components.css` the classes each role uses; this guide explains the
 decisions behind them and how to apply them. The site's neutral is `stone`, a warm grey, so its
-paper matches the guide's. The picture keeps a voice of its own (its own paper tone, a serif for
-statements); neither is a site token. The site's colours are the swatches drawn on it.
+paper matches the guide's. The pictures keep a voice of their own (their own paper tone, a serif for
+statements); neither is a site token. The site's colours are the swatches drawn on them.
 
 ---
 
@@ -70,6 +71,8 @@ principle; do not quietly abandon the principle.
 ## 01. Colour — quiet ground, clear signal
 
 _P1 Drawings first · P3 Always say where you are · P5 For everyone, on every screen_
+
+![Colour: the stone and accent ramps, where colour belongs in each theme, and the accent menu](assets/guide/01-colour.png)
 
 Two ramps do the work: **stone** for neutral surfaces and text, **accent** for emphasis. Use token
 names such as `stone-500` and `accent-700` in components, never raw hex values or a
@@ -145,7 +148,7 @@ another, choose distinct neighbours — avoid pairs such as rose and pink, or vi
 <!-- live: AccentRamps -->
 
 The menu is the `[data-accent]` palettes in [`src/styles/accents.css`](../src/styles/accents.css),
-shown in the [design guide](assets/design-guide.png); the
+shown in the [picture above](assets/guide/01-colour.png); the
 [docs site](https://seven-leven.github.io/bird_dash/docs/DESIGN.html) draws every ramp here, read
 from that file.
 
@@ -162,6 +165,8 @@ existing class such as `.text-muted`, `.btn-ghost` or `.nav-item`.
 ## 02. Type — useful, never loud
 
 _P4 One way to do each thing · P5 For everyone, on every screen_
+
+![Type: a name in Dhivehi, English and Latin, and the five sizes](assets/guide/02-type.png)
 
 Use the system sans-serif throughout, and Faruma for every Thaana character. Faruma heads the main
 font list but only covers Thaana, so Dhivehi is set in it wherever it appears, even typed into
@@ -210,6 +215,8 @@ names truncate with `truncate` rather than wrapping and shifting the layout.
 ## 03. Language — say what is true
 
 _P2 Show progress honestly · P3 Always say where you are · P4 One way to do each thing_
+
+![Language: the counts as countWords.ts words them, and plain wording](assets/guide/03-language.png)
 
 Words are part of the interface. Use the same wording for the same action, make counts describe the
 data that actually exists, and let every control explain what it does.
@@ -267,6 +274,8 @@ taller than the screen.
 
 _P1 Drawings first · P4 One way to do each thing_
 
+![Form and motion: the corners, the spacing steps and the two speeds](assets/guide/04-form.png)
+
 The interface frames the drawings; it does not compete with them. Prefer clear edges and consistent
 spacing over decorative effects.
 
@@ -304,6 +313,8 @@ An id has one badge, `IdBadge`, in two placements: `overlay` over a drawing, `su
 ## 05. States — make interaction legible
 
 _P3 Always say where you are · P4 One way to do each thing · P5 For everyone, on every screen_
+
+![States: default, hover, current and focus, and the three kinds of link, in both themes](assets/guide/05-states.png)
 
 An interactive element looks and behaves the same wherever it appears.
 
@@ -391,6 +402,8 @@ icon.
 
 _P4 One way to do each thing · P5 For everyone, on every screen_
 
+![Icons: every icon, in its group](assets/guide/08-icons.png)
+
 Every interface icon lives in [`src/ui/icons.ts`](../src/ui/icons.ts) and is drawn through `<Icon
 name="…" />`; the logo is the only other SVG in the project. The registry, the icon sheet
 ([`assets/icons.png`](assets/icons.png)) and the guide use the same groups, in the same order:
@@ -404,7 +417,7 @@ name="…" />`; the logo is the only other SVG in the project. The registry, the
 - **Navigation:** `menu`, `chevronLeft`, `chevronRight`, `chevronDown`, `close`, `externalLink`
 - **Viewer:** `zoomIn`, `zoomOut`, `reset`, `share`
 - **Theme:** `sun`, `moon`
-- **Labels:** `tag`, `image`, `commit`, `layers`, `pencil`
+- **Labels:** `layers`, `pencil`
 - **Keyboard:** `arrowsUpDown`, `enter`, `command`
 - **Principles:** `easel`, `progress`, `pin`, `grid`, `person`
 - **Brand:** `github`
@@ -429,9 +442,10 @@ emblem at the top of the sidebar, `size-10` (40px) in the accent, the biggest ic
 the only one of its size. And what stands in for an undrawn drawing grows with its tile
 (`size-[56%]`, in the tile alone). A test fails on any other size, or a second emblem.
 
-Each icon has one meaning wherever it appears: `tag` is the version, `image` the drawing count,
-`commit` the build's commit, `layers` all collections together, and `pencil` the illustrator or
-"drawn". Icons support words; they do not replace them. Decorative icons are hidden from screen
+Each icon has one meaning wherever it appears: `layers` is all collections together, and `pencil`
+the illustrator or "drawn". An icon nothing uses any more leaves the registry, so the pictures show
+only what the site draws (the series' icons wait for the series; the principles' are drawn in the
+pictures). Icons support words; they do not replace them. Decorative icons are hidden from screen
 readers. A small-caps section label ("From the illustrator", "Learn more") needs no icon: the type
 already says it is a label, and an icon beside it would only repeat the words.
 
@@ -450,6 +464,8 @@ Collections choose their icon in `public/collections.json` (`"icon": "bird"`).
 ## 09. Tiles — paper or possibility
 
 _P1 Drawings first · P2 Show progress honestly_
+
+![Tiles: a drawing on white paper, and the undrawn tiles, light and dark](assets/guide/09-tiles.png)
 
 A tile is a square image with its names in a caption below, never over the drawing. The two kinds of
 tile are unmistakably different at a glance.
@@ -561,6 +577,8 @@ to search, not to empty collections. A mostly unfinished collection says how muc
 204 drawn`, set as `All 204 · Drawn 15` — under its name, and the count is the filter (above the
 grid below 1024px). A collection with no drawings says "Nothing drawn yet" rather than showing a
 wall of icons.
+
+![Let the drawings speak. Let the interface be clear. Let the rules serve the work.](assets/guide/closing.png)
 
 ---
 

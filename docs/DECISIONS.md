@@ -348,10 +348,23 @@ missing or orphaned. Do not add these folders to `.gitignore`.
 
 **Chosen:** `docs/` holds pages that describe how things work now; `docs/plans/` holds only work not
 done yet (the backlog, [TODO.md](plans/TODO.md)); `docs/assets/` holds images drawn by `npm run
-design`. A plan is deleted when its work is done.
+generate`. A plan is deleted when its work is done.
 
 **Why.** A page about the past goes stale while looking current. The CHANGELOG records what changed,
 this page records why, and git keeps the old plans.
+
+### The design guide is one picture per section
+
+**Chosen (2026-12-25):** `npm run generate` draws the guide as one page and cuts it at its rules
+into `docs/assets/guide/`, one PNG per section; DESIGN.md opens each section with its picture.
+
+**Why.** One 1400 × 4700 image scaled down to a page's width made its labels unreadable, and sat far
+from the words it illustrates. A section's picture beside its section can be opened at full size on
+its own. A live page on the docs site was the other way; the site already draws the ramps and the
+icons live, and the pictures keep working on GitHub.
+
+**Revisit if** the docs site becomes where the guide is read, and the pictures can give way to live
+sections.
 
 ## Scripts
 

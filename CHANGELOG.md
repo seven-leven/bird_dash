@@ -17,6 +17,12 @@ right. Entries up to v0.7 carry the old `x.y.z+w` labels, where `w` was the draw
 
 ## v0.9.0 Valu Kukulhu (Stores, Tests, Accessibility & Design)
 
+- 2026-12-25 | docs: the design guide fixed and cut into one picture per section, each set beside
+  its section in DESIGN.md. Type says five sizes, as the site uses (a test now holds the two
+  together); a new Language section words the counts with `countWords.ts`; States shows the three
+  kinds of link; Tiles shows a drawing on its paper beside the undrawn tiles; the light swatches sit
+  in a grey frame; the spacing steps are stone, not the accent. The `tag`, `image` and `commit`
+  icons, unused since the footer's redesign, leave the registry
 - 2026-12-05 | data: Conch Shell (004) drawn, alcohol marker and fineliner on paper; 21 drawings
 - 2026-12-04 | data: Cowrie Shell (005) drawn, alcohol marker and fineliner on paper; 20 drawings
 - 2026-11-13 | data: Rock Pigeon (012, Kotharu) drawn, ink and watercolor on paper, the first new
