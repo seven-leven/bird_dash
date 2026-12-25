@@ -1,9 +1,10 @@
 /**
- * Draws docs/assets/design-guide.png — the visual half of docs/DESIGN.md. Run
- * `npm run generate` after changing a token in src/styles/accents.css or an icon in
- * src/ui/icons.ts. The colours and the contrast maths are in ./palette.ts; the drawing
+ * Draws docs/assets/guide/ — the visual half of docs/DESIGN.md, one image per section, each
+ * set beside the section it shows. Run `npm run generate` after changing a token in
+ * src/styles/accents.css or an icon in src/ui/icons.ts. The colours and the contrast maths are in ./palette.ts; the drawing
  * kit it shares with the icon sheet is in ./guideDrawing.ts.
  */
+import { mkdir } from 'node:fs/promises';
 import sharp, { type OverlayOptions } from 'sharp';
 import { ICONS, isIconName } from '../../src/ui/icons.ts';
 import { PRINCIPLES } from './principles.ts';
@@ -11,6 +12,7 @@ import { ACCENT_HEX, accentMenu, contrast, STONE, TEAL, UNDRAWN, whiteOnBlack } 
 import { type Io, readJson, realIo } from '../lib/io.ts';
 import { PATHS } from '../lib/paths.ts';
 import type { CollectionEntry } from '../../src/data/files.ts';
+import { drawings, drawnOf, matches, matchesDrawn, ratio } from '../../src/domain/countWords.ts';
 import {
   balanceTwoLines,
   caps,
@@ -99,6 +101,7 @@ const theme = (dark: boolean) =>
   dark
     ? {
       card: STONE['900'],
+      backing: STONE['600'],
       page: STONE['950'],
       surface: STONE['950'],
       fill: STONE['800'],
@@ -111,6 +114,7 @@ const theme = (dark: boolean) =>
     }
     : {
       card: '#ffffff',
+      backing: STONE['400'],
       page: STONE['50'],
       surface: '#ffffff',
       fill: STONE['100'],
@@ -122,11 +126,11 @@ const theme = (dark: boolean) =>
       ring: TEAL['700'], // 500 is too pale on white for a ring
     };
 
-/** A card in one theme's colours, labelled in the corner. */
-const themeCard = (x: number, y: number, w: number, h: number, dark: boolean) => {
+/** A card in one theme's colours, labelled in the corner (by its theme, unless named). */
+const themeCard = (x: number, y: number, w: number, h: number, dark: boolean, label?: string) => {
   const t = theme(dark);
   return rect(x, y, w, h, t.card, 12, `stroke="${RULE}"`) +
-    caps(x + 24, y + 32, dark ? 'Dark theme' : 'Light theme', t.muted);
+    caps(x + 24, y + 32, label ?? (dark ? 'Dark theme' : 'Light theme'), t.muted);
 };
 
 /**
@@ -137,8 +141,10 @@ function roleCard(x: number, y: number, w: number, dark: boolean) {
   const t = theme(dark);
   const aa = (ax: number, ay: number, fill: string, size = 18) =>
     text(ax, ay, 'Aa', size, fill, 600);
+  // A colour close to the card's own (white on white, a border's grey) is set in a grey
+  // frame, so it shows as a colour instead of a gap.
   const swatch = (fill: string, sx: number, sy: number) =>
-    rect(sx, sy, 56, 28, fill, 6, `stroke="${t.border}"`);
+    rect(sx - 3, sy - 3, 62, 34, t.backing, 8) + rect(sx, sy, 56, 28, fill, 6);
   // Each sample is drawn in a 56 × 28 box whose top-left corner is (sx, sy).
   const roles: [string, string, (sx: number, sy: number) => string][] = [
     ['Page', dark ? 'stone-950' : 'stone-50', (sx, sy) => swatch(t.page, sx, sy)],
@@ -155,7 +161,7 @@ function roleCard(x: number, y: number, w: number, dark: boolean) {
     [
       'Borders and dividers',
       dark ? 'stone-800' : 'stone-200 / 100',
-      (sx, sy) => rect(sx, sy, 56, 28, 'none', 6, `stroke="${t.border}" stroke-width="2"`),
+      (sx, sy) => swatch(t.border, sx, sy),
     ],
     [
       'Focus ring, current marker',
@@ -197,6 +203,24 @@ function navStates(x: number, y: number, w: number, dark: boolean): string {
     rect(focusX - 4, y + 52, 132, 48, 'none', 9, `stroke="${t.ring}" stroke-width="2.5"`);
 }
 
+/** The three kinds of link, in one theme: in the accent inside, neutral out, plain in the footer. */
+function linkStates(x: number, y: number, w: number, dark: boolean): string {
+  const t = theme(dark);
+  const inside = dark ? TEAL['400'] : TEAL['700'];
+  const out = dark ? STONE['300'] : STONE['600'];
+  const link = (i: number, label: string, color: string, cls: string, use: string, extra = '') => {
+    const lx = x + 24 + i * 188;
+    return text(lx, y + 80, label, 16, color, 500, extra) +
+      text(lx, y + 106, cls, 14, t.ink, 600) +
+      text(lx + 6 + cls.length * 8.6, y + 106, use, 14, t.muted);
+  };
+  return themeCard(x, y, w, 128, dark, 'Links') +
+    link(0, 'Next drawing', inside, '.link', 'on the site') +
+    link(1, 'GitHub', out, '.link-out', 'leaves it', 'text-decoration="underline"') +
+    icon('externalLink', x + 24 + 188 + 60, y + 67, 14, out) +
+    link(2, 'About', out, '.footer-link', 'the footer');
+}
+
 type Overlay = OverlayOptions;
 
 /** An undrawn tile, `size` px square at (x, y): the icon, centred, faint on the tile grey. */
@@ -216,17 +240,32 @@ export function undrawnTile(
     `${iconBody}</g>`;
 }
 
+/** A section of the guide as its own image: its name, and the band of the page it is. */
+export interface GuidePart {
+  name: string;
+  top: number;
+  height: number;
+}
+
+/** The archive's first drawing, the bird the type specimen names, shown as the drawn tile. */
+const SPECIMEN = { collection: 'birds', id: '001' } as const;
+
+const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+
 /**
- * The guide as an SVG, plus the images laid over it: the Dhivehi samples (which the SVG
- * renderer cannot shape).
+ * The guide as one SVG, the images laid over it (the Dhivehi samples, which the SVG
+ * renderer cannot shape, and the drawn tile's drawing), and the parts it is cut into.
  */
 export async function designGuide(
   collections?: CollectionEntry[], // defaults to public/collections.json
   io: Io = realIo,
-): Promise<{ svg: string; dhivehi: Overlay[] }> {
+): Promise<{ svg: string; overlays: Overlay[]; cuts: GuidePart[] }> {
   const cols = collections ?? await readJson<CollectionEntry[]>(io, PATHS.collections);
   const parts: string[] = [];
-  const dhivehi: Overlay[] = [];
+  const overlays: Overlay[] = [];
+  // Where each part starts: the opening at the top, each section at its rule (left out).
+  const starts: [string, number][] = [['manifesto', 0]];
+  const cut = (name: string, ruleY: number) => starts.push([name, ruleY]);
 
   // ── Title: the manifesto's name, then the one idea everything follows from ──
   parts.push(
@@ -265,6 +304,7 @@ export async function designGuide(
   y += 492;
 
   // ── Colour ──
+  cut('01-colour', y);
   let s = section(
     y,
     'Colour',
@@ -304,11 +344,21 @@ export async function designGuide(
   y = ry + 118;
 
   // ── Type: one name as the specimen, then the scale ──
+  const sizes: [string, number, number, string, string][] = [
+    ['text-3xl', 30, 700, 'ރޭރު', 'Dhivehi title in the viewer'],
+    ['text-xl', 20, 600, 'Lesser Whistling-Duck', 'English title, with no Dhivehi name'],
+    ['text-base', 16, 600, 'Ducks, Geese, and Waterfowl', 'Section headings, sidebar title'],
+    ['text-sm', 14, 500, 'Search all collections…', 'Controls, body text, tile titles'],
+    ['text-xs', 12, 400, '4 of 8 drawn · FROM THE ILLUSTRATOR', 'Counts, labels, badges, keys'],
+  ];
+  cut('02-type', y);
   s = section(
     y,
     'Type',
     'Useful, never loud.',
-    'The system sans-serif, and Faruma for Thaana. Six sizes and no others.',
+    `The system sans-serif, and Faruma for Thaana. ${
+      NUMBER_WORDS[sizes.length]
+    } sizes and no others.`,
   );
   parts.push(s.svg);
   // One name in its three languages, in the order and proportions the site uses:
@@ -319,7 +369,7 @@ export async function designGuide(
     ['English', hero + 64, 'second; what search results lead with'],
     ['Scientific', hero + 102, 'last, italic; it can wait for the viewer'],
   ];
-  dhivehi.push(await thaana('ރޭރު', X, hero, 76));
+  overlays.push(await thaana('ރޭރު', X, hero, 76));
   parts.push(
     text(X, hero + 64, 'Lesser Whistling-Duck', 44, INK, 600, 'letter-spacing="-0.5"') +
       text(X, hero + 102, 'Dendrocygna javanica', 20, MUTED, 400, 'font-style="italic"') +
@@ -328,16 +378,9 @@ export async function designGuide(
       )
         .join(''),
   );
-  const sizes: [string, number, number, string, string][] = [
-    ['text-3xl', 30, 700, 'ރޭރު', 'Dhivehi title in the viewer'],
-    ['text-xl', 20, 600, 'Lesser Whistling-Duck', 'English title, with no Dhivehi name'],
-    ['text-base', 16, 600, 'Ducks, Geese, and Waterfowl', 'Section headings, sidebar title'],
-    ['text-sm', 14, 500, 'Search all collections…', 'Controls, body text, tile titles'],
-    ['text-xs', 12, 400, '4 of 8 drawn · FROM THE ILLUSTRATOR', 'Counts, labels, badges, keys'],
-  ];
   let ty = hero + 176;
   for (const [token, px, weight, sample, use] of sizes) {
-    if (token === 'text-3xl') dhivehi.push(await thaana(sample, X, ty, px));
+    if (token === 'text-3xl') overlays.push(await thaana(sample, X, ty, px));
     else parts.push(text(X, ty, sample, px, INK, weight));
     parts.push(
       text(X + 820, ty, token, 15, INK, 600) + text(X + 920, ty, `${px}px`, 15, MUTED) +
@@ -347,7 +390,44 @@ export async function designGuide(
   }
   y = ty + 30;
 
+  // ── Language: the counts as countWords.ts words them, and the plain way to say a thing ──
+  cut('03-language', y);
+  s = section(
+    y,
+    'Language',
+    'Say what is true.',
+    'Counts are worded in one place (countWords.ts), the same wherever they appear. Sentence case.',
+  );
+  parts.push(s.svg);
+  const counts: [string, string][] = [
+    [drawnOf(15, 204), 'progress, in the footer and About'],
+    [ratio(4, 8), 'a family in the sidebar'],
+    [drawings(2), 'a month of drawings'],
+    [matchesDrawn(10, 1), 'a search, in the dropdown'],
+    [matches(4), 'a search of months; never “results”'],
+  ];
+  const plain: [string, string][] = [
+    ['Clear search', 'Clear Search'],
+    ['Switch to dark mode', 'Moon'],
+    ['Nothing drawn yet', 'No data'],
+    ['Read more', 'Click here'],
+  ];
+  parts.push(caps(X, s.top, 'Counts'), caps(X + 760, s.top, 'Say'), caps(X + 1000, s.top, 'Not'));
+  counts.forEach(([words, where], i) => {
+    const cy = s.top + 40 + i * 36;
+    parts.push(text(X, cy, words, 18, INK, 600) + text(X + 260, cy, where, 15, MUTED));
+  });
+  plain.forEach(([say, not], i) => {
+    const cy = s.top + 40 + i * 36;
+    parts.push(
+      text(X + 760, cy, say, 18, INK, 600) +
+        text(X + 1000, cy, not, 18, LABEL, 400, 'text-decoration="line-through"'),
+    );
+  });
+  y = s.top + 40 + counts.length * 36 + 30;
+
   // ── Form and motion ──
+  cut('04-form', y);
   s = section(
     y,
     'Form and motion',
@@ -374,7 +454,7 @@ export async function designGuide(
   [4, 8, 12, 16, 24, 48].forEach((px, i) => {
     const x = X + 640 + i * 60;
     parts.push(
-      rect(x, sy + 52 - px, px, px, TEAL['500'], 2) + text(x, sy + 80, `${px}`, 15, INK, 600),
+      rect(x, sy + 52 - px, px, px, STONE['300'], 2) + text(x, sy + 80, `${px}`, 15, INK, 600),
     );
   });
   parts.push(text(X + 640, sy + 101, 'spacing steps (px)', 15, LABEL));
@@ -386,21 +466,26 @@ export async function designGuide(
   );
   y = sy + 156;
 
-  // ── States: default, hover, current and focus, at one scale, in both themes ──
+  // ── States: default, hover, current and focus, then the links, in both themes ──
+  cut('05-states', y);
   s = section(
     y,
     'States',
     'Make interaction legible.',
-    'Current is a grey fill, strong text and the accent marker; focus is always an accent ring.',
+    'Current is a grey fill, strong text and the accent marker; focus is an accent ring. ' +
+      'Links in the accent stay on the site.',
   );
   parts.push(
     s.svg,
     navStates(X, s.top, cardW, false),
     navStates(X + cardW + 40, s.top, cardW, true),
+    linkStates(X, s.top + 152, cardW, false),
+    linkStates(X + cardW + 40, s.top + 152, cardW, true),
   );
-  y = s.top + 184;
+  y = s.top + 152 + 184;
 
   // ── Icons ──
+  cut('08-icons', y);
   s = section(
     y,
     'Icons',
@@ -421,39 +506,71 @@ export async function designGuide(
   parts.push(groups.svg);
   y = groups.bottom + 36;
 
-  // ── Tiles: what is not drawn yet, light beside dark ──
+  // ── Tiles: a drawing on its paper, then what is not drawn yet, light beside dark ──
+  cut('09-tiles', y);
   s = section(
     y,
     'Tiles',
     'Paper or possibility.',
-    'An undrawn tile shows its collection icon, faint on the tile grey, in either theme.',
+    'A drawing sits on white paper in either theme; an undrawn tile shows its collection icon, ' +
+      'faint on the tile grey.',
   );
   parts.push(s.svg);
   const P = 120;
   const gap = 16;
+  const inset = 6;
   const iconed = cols.filter((c) => isIconName(c.icon));
-  const darkX = X + iconed.length * (P + gap) + 48;
+  const darkX = X + (iconed.length + 1) * (P + gap) + 48;
+  const tileY = s.top + 6;
+  const drawing = await sharp(`${PATHS.thumb(SPECIMEN.collection)}${SPECIMEN.id}.webp`)
+    .resize(P - 2 * inset, P - 2 * inset, { fit: 'contain', background: '#ffffff' })
+    .toBuffer();
   parts.push(caps(X, s.top - 10, 'Light'), caps(darkX, s.top - 10, 'Dark'));
   for (const [theme, left] of [['light', X], ['dark', darkX]] as const) {
+    // The drawn tile: white paper, the drawing inside, its id badge over the corner.
+    parts.push(
+      rect(left, tileY, P, P, '#ffffff'),
+      rect(left - 1, tileY - 1, P + 2, P + 2, 'none', 0, `stroke="${RULE}"`),
+      text(left, tileY + P + 26, 'Drawn', 15, LABEL),
+      text(left + P + gap, tileY + P + 26, 'Not drawn yet', 15, LABEL),
+    );
+    overlays.push({ input: drawing, left: left + inset, top: tileY + inset });
     iconed.forEach((c, i) => {
-      const x = left + i * (P + gap);
+      const x = left + (i + 1) * (P + gap);
       parts.push(
-        undrawnTile(ICONS[c.icon as keyof typeof ICONS].body, theme, x, s.top + 6, P),
-        rect(x - 1, s.top + 5, P + 2, P + 2, 'none', 0, `stroke="${RULE}"`),
+        undrawnTile(ICONS[c.icon as keyof typeof ICONS].body, theme, x, tileY, P),
+        rect(x - 1, tileY - 1, P + 2, P + 2, 'none', 0, `stroke="${RULE}"`),
       );
     });
   }
-  y = s.top + 6 + P + 150;
+  y = tileY + P + 80;
 
   // ── The ending, set like the opening ──
+  cut('closing', y);
   parts.push(
     rule(y) + serif(X, y + 76, 'Let the drawings speak. Let the interface be clear.', 28, INK) +
       serif(X, y + 114, 'Let the rules serve the work.', 28, INK),
   );
   const height = y + 180;
 
+  // The id badge (IdBadge's overlay) goes over the drawing, so it is laid on after it.
+  const badge = Buffer.from(svgDocument(
+    44,
+    22,
+    rect(0, 0, 44, 22, 'rgba(0,0,0,0.5)', 6) +
+      `<text x="22" y="15.5" font-family="Consolas, Menlo, monospace" font-size="12" ` +
+      `font-weight="600" fill="rgba(255,255,255,0.7)" text-anchor="middle">#${SPECIMEN.id}</text>`,
+  ));
+  for (const left of [X, darkX]) overlays.push({ input: badge, left: left + 6, top: tileY + 6 });
+
   const svg = svgDocument(W, height, rect(0, 0, W, height, PAPER) + parts.join(''));
-  return { svg, dhivehi };
+  // Each part runs from just below its rule to just above the next one.
+  const cuts = starts.map(([name, at], i) => {
+    const top = i ? at + 2 : 0;
+    const next = starts[i + 1];
+    return { name, top, height: (next ? next[1] - 1 : height) - top };
+  });
+  return { svg, overlays, cuts };
 }
 
 /** The contrast figures quoted in docs/DESIGN.md, one line each. */
@@ -483,11 +600,19 @@ export function contrastReport(): string[] {
   return pairs.map(([label, a, b]) => `  ${contrast(a, b).toFixed(1)}:1  ${label}`);
 }
 
-/** Draw the guide into `dir` (docs/assets/ by default) as design-guide.png. */
-export async function writeDesignGuide(io: Io, dir: string = PATHS.docsAssets): Promise<string> {
-  const { svg, dhivehi } = await designGuide(undefined, io);
-  const path = `${dir}/design-guide.png`;
-  await sharp(new TextEncoder().encode(svg)).composite(dhivehi).png()
-    .toFile(path);
-  return path;
+/**
+ * Draw the guide and cut it into its parts, `guide/<part>.png` in `dir` (docs/assets/ by
+ * default). Returns the paths written, in order.
+ */
+export async function writeDesignGuide(io: Io, dir: string = PATHS.docsAssets): Promise<string[]> {
+  const { svg, overlays, cuts } = await designGuide(undefined, io);
+  const page = await sharp(new TextEncoder().encode(svg)).composite(overlays).png().toBuffer();
+  await mkdir(`${dir}/guide`, { recursive: true });
+  const paths: string[] = [];
+  for (const { name, top, height } of cuts) {
+    const path = `${dir}/guide/${name}.png`;
+    await sharp(page).extract({ left: 0, top, width: W, height }).png().toFile(path);
+    paths.push(path);
+  }
+  return paths;
 }

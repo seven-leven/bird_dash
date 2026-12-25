@@ -121,18 +121,6 @@ export const ICONS = {
   moon: { body: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' },
 
   // ── Labels — a small icon before a label or a figure ──
-  tag: {
-    body:
-      '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><path d="M7.5 7.5h.01"/>',
-  },
-  image: {
-    body:
-      '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  },
-  commit: {
-    body:
-      '<circle cx="12" cy="12" r="3"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/>',
-  },
   layers: {
     body:
       '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
@@ -214,7 +202,7 @@ export const ICON_GROUPS: { label: string; icons: IconName[] }[] = [
   },
   { label: 'Viewer', icons: ['zoomIn', 'zoomOut', 'reset', 'share'] },
   { label: 'Theme', icons: ['sun', 'moon'] },
-  { label: 'Labels', icons: ['tag', 'image', 'commit', 'layers', 'pencil'] },
+  { label: 'Labels', icons: ['layers', 'pencil'] },
   { label: 'Keyboard', icons: ['arrowsUpDown', 'enter', 'command'] },
   { label: 'Principles', icons: ['easel', 'progress', 'pin', 'grid', 'person'] },
   { label: 'Brand', icons: ['github'] },
